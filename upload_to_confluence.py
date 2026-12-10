@@ -60,6 +60,11 @@ SPACE = args.space
 
 root_obj = confluence.get_page_by_id(ROOT_PARENT_PAGE_ID, expand="type")
 
+if not isinstance(root_obj, dict) or "id" not in root_obj:
+    print(f"❌ Error: Cannot access root page ID {ROOT_PARENT_PAGE_ID}")
+    print(f"Response: {root_obj}")
+    raise KeyError(f"Root page not found or API error: {root_obj}")
+
 if root_obj.get("type") == "folder":
     print("📁 Provided ID is a folder — creating real root page inside it…")
     new_page = confluence.create_page(
@@ -68,6 +73,10 @@ if root_obj.get("type") == "folder":
         parent_id=ROOT_PARENT_PAGE_ID,
         body="<p>Initializing…</p>",
     )
+    if not isinstance(new_page, dict) or "id" not in new_page:
+        print(f"❌ Error creating root page")
+        print(f"Response: {new_page}")
+        raise KeyError(f"API response missing 'id' field: {new_page}")
     ROOT_PARENT_PAGE_ID = new_page["id"]
     ROOT_PAGE_TITLE = "Documentation Root"
 else:
@@ -108,7 +117,7 @@ def get_or_create_page(title: str, parent_id: Optional[str]) -> Any:
     :rtype: Any
     """
     page = confluence.get_page_by_title(SPACE, title)
-    if page:
+    if page and isinstance(page, dict) and "id" in page:
         return page["id"]
 
     new_page_to_create = confluence.create_page(
@@ -117,6 +126,12 @@ def get_or_create_page(title: str, parent_id: Optional[str]) -> Any:
         parent_id=parent_id,
         body="<p>Initializing…</p>",
     )
+
+    if not isinstance(new_page_to_create, dict) or "id" not in new_page_to_create:
+        print(f"❌ Error creating page '{title}'")
+        print(f"Response: {new_page_to_create}")
+        raise KeyError(f"API response missing 'id' field for page '{title}': {new_page_to_create}")
+
     print(f"📘 Created page: {title}")
     return new_page_to_create["id"]
 
