@@ -1,2 +1,2 @@
 markdown2
-atlassian-python-api
+atlassian-python-api>=4,<5
